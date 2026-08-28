@@ -1,0 +1,39 @@
+{
+  "name": "forum-mcp",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "dev": "DOTENV_CONFIG_PATH=.env tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "DOTENV_CONFIG_PATH=.env NODE_OPTIONS=--require=dotenv/config drizzle-kit migrate",
+    "db:generate": "DOTENV_CONFIG_PATH=.env NODE_OPTIONS=--require=dotenv/config drizzle-kit generate",
+    "db:studio": "DOTENV_CONFIG_PATH=.env NODE_OPTIONS=--require=dotenv/config drizzle-kit studio",
+    "dashboard": "pnpm --filter dashboard dev",
+    "dashboard:build": "pnpm --filter dashboard build"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^2.0.48",
+    "@hono/node-server": "^2.0.1",
+    "@modelcontextprotocol/server": "^2.0.0",
+    "ai": "^6.0.191",
+    "dotenv": "^16.4.5",
+    "drizzle-orm": "^0.34.1",
+    "hono": "^4.12.17",
+    "pg": "^8.12.0",
+    "pino": "^9.3.2",
+    "playwright-core": "^1.52.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "@types/pg": "^8.11.0",
+    "@vitest/coverage-v8": "^4.1.5",
+    "drizzle-kit": "^0.25.0",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2",
+    "vitest": "^4.1.5"
+  }
+}

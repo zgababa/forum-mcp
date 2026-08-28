@@ -1,0 +1,30 @@
+{
+  "name": "dashboard",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "DOTENV_CONFIG_PATH=../.env NODE_OPTIONS=--require=dotenv/config next dev --webpack --port 4310",
+    "build": "DOTENV_CONFIG_PATH=../.env NODE_OPTIONS=--require=dotenv/config next build --webpack",
+    "start": "DOTENV_CONFIG_PATH=../.env NODE_OPTIONS=--require=dotenv/config next start"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "better-auth": "^1.6.25",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.26.0",
+    "next": "^16.2.11",
+    "postcss": "^8.5.22",
+    "radix-ui": "^1.6.5",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "tailwind-merge": "^3.6.0",
+    "tailwindcss": "^4.3.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.13",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "^5.6.2"
+  }
+}
