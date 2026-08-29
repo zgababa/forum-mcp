@@ -8,17 +8,15 @@ export async function createSession(): Promise<BrowserSession> {
 
   const pw = await import("playwright-core");
   const browser = await pw.chromium.connectOverCDP(env.openclawCdpUrl);
-  const contexts = browser.contexts();
-  const context = contexts[0] ?? await browser.newContext();
-  const pages = context.pages();
-  const page = (pages[0] ?? await context.newPage()) as Page;
+  const context = await browser.newContext();
+  const page = (await context.newPage()) as Page;
 
   return {
     page,
     cookies: [],
     localStorage: {},
     async close() {
-      await page.close();
+      await context.close();
     },
   };
 }
@@ -38,6 +36,12 @@ export async function restoreSession(
 
   if (savedLocalStorage && Object.keys(savedLocalStorage).length > 0) {
     session.localStorage = savedLocalStorage;
+    const page = session.page as Page;
+    await page.evaluate((entries: [string, string][]) => {
+      for (const [key, value] of entries) {
+        localStorage.setItem(key, value);
+      }
+    }, Object.entries(savedLocalStorage));
   }
 
   return session;
@@ -48,5 +52,13 @@ export async function saveSession(
 ): Promise<{ cookies: unknown[]; localStorage: Record<string, string> }> {
   const page = session.page as Page;
   const cookies = await page.context().cookies();
-  return { cookies, localStorage: session.localStorage };
+  const localStorage = await page.evaluate(() => {
+    const entries: Record<string, string> = {};
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key) entries[key] = window.localStorage.getItem(key) ?? "";
+    }
+    return entries;
+  });
+  return { cookies, localStorage };
 }

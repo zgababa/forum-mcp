@@ -42,9 +42,10 @@ export async function createCampaignAction(
   input: CreateCampaignActionInput,
   requestHeaders?: Headers,
 ): Promise<CreateCampaignActionResult> {
-  await resolveSession(requestHeaders);
+  const { user } = await resolveSession(requestHeaders);
 
   const result = await createCampaign({
+    userId: user.id,
     name: input.name,
     targetUrl: input.targetUrl,
     serviceName: input.serviceName,
@@ -63,13 +64,13 @@ export async function createCampaignAction(
 }
 
 export async function listCampaignsAction(requestHeaders?: Headers): Promise<CampaignSummary[]> {
-  await resolveSession(requestHeaders);
-  return listCampaigns();
+  const { user } = await resolveSession(requestHeaders);
+  return listCampaigns(user.id);
 }
 
 export async function getCampaignAction(campaignId: string, requestHeaders?: Headers): Promise<CampaignDetail | undefined> {
-  await resolveSession(requestHeaders);
-  return getCampaignById(campaignId);
+  const { user } = await resolveSession(requestHeaders);
+  return getCampaignById(campaignId, user.id);
 }
 
 export type UpdateCampaignStatusActionResult = { ok: true; campaignId: string; status: string } | { ok: false; error: string };
@@ -79,9 +80,9 @@ export async function updateCampaignStatusAction(
   status: string,
   requestHeaders?: Headers,
 ): Promise<UpdateCampaignStatusActionResult> {
-  await resolveSession(requestHeaders);
+  const { user } = await resolveSession(requestHeaders);
 
-  const result = await updateCampaignStatus(campaignId, status);
+  const result = await updateCampaignStatus(campaignId, status, user.id);
   if (!result.ok) {
     return { ok: false, error: result.message };
   }
@@ -90,8 +91,8 @@ export async function updateCampaignStatusAction(
 }
 
 export async function getCampaignApiKeyAction(campaignId: string, requestHeaders?: Headers): Promise<string | undefined> {
-  await resolveSession(requestHeaders);
-  return getCampaignApiKey(campaignId);
+  const { user } = await resolveSession(requestHeaders);
+  return getCampaignApiKey(campaignId, user.id);
 }
 
 export type RotateApiKeyActionResult = CampaignApiKeyActionResult;
@@ -100,9 +101,9 @@ export async function rotateApiKeyAction(
   campaignId: string,
   requestHeaders?: Headers,
 ): Promise<RotateApiKeyActionResult> {
-  await resolveSession(requestHeaders);
+  const { user } = await resolveSession(requestHeaders);
 
-  const result = await rotateApiKey(campaignId);
+  const result = await rotateApiKey(campaignId, user.id);
   if (!result.ok) {
     return { ok: false, error: result.message };
   }

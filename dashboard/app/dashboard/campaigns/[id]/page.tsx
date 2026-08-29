@@ -11,6 +11,12 @@ function StatusBadge({ status }: { status: string }) {
   return <Badge variant={variant}>{status}</Badge>;
 }
 
+async function updateStatus(campaignId: string, formData: FormData) {
+  "use server";
+  const status = formData.get("status") as string;
+  await updateCampaignStatusAction(campaignId, status);
+}
+
 export default async function CampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const campaign = await getCampaignAction(id);
@@ -36,25 +42,25 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
             </div>
             <div className="flex flex-wrap gap-2">
               {campaign.status !== "active" && (
-                <form>
+                <form action={updateStatus.bind(null, id)}>
                   <input type="hidden" name="status" value="active" />
                   <Button type="submit" size="sm" variant="outline">Activate</Button>
                 </form>
               )}
               {campaign.status === "active" && (
-                <form>
+                <form action={updateStatus.bind(null, id)}>
                   <input type="hidden" name="status" value="paused" />
                   <Button type="submit" size="sm" variant="outline">Pause</Button>
                 </form>
               )}
               {campaign.status !== "completed" && campaign.status !== "archived" && (
-                <form>
+                <form action={updateStatus.bind(null, id)}>
                   <input type="hidden" name="status" value="completed" />
                   <Button type="submit" size="sm" variant="outline">Complete</Button>
                 </form>
               )}
               {campaign.status !== "archived" && (
-                <form>
+                <form action={updateStatus.bind(null, id)}>
                   <input type="hidden" name="status" value="archived" />
                   <Button type="submit" size="sm" variant="outline">Archive</Button>
                 </form>

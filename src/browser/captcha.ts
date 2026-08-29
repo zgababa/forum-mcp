@@ -10,7 +10,7 @@ class TwoCaptchaSolver implements CaptchaSolver {
   constructor(private apiKey: string) {}
 
   async solve(imageBase64: string): Promise<string> {
-    const submit = await fetch("http://2captcha.com/in.php", {
+    const submit = await fetch("https://2captcha.com/in.php", {
       method: "POST",
       body: new URLSearchParams({ key: this.apiKey, method: "base64", body: imageBase64 }),
     });
@@ -20,7 +20,7 @@ class TwoCaptchaSolver implements CaptchaSolver {
 
     for (let i = 0; i < 30; i++) {
       await new Promise((r) => setTimeout(r, 5000));
-      const result = await fetch(`http://2captcha.com/res.php?key=${this.apiKey}&action=get&id=${id}`);
+      const result = await fetch(`https://2captcha.com/res.php?key=${this.apiKey}&action=get&id=${id}`);
       const resultText = await result.text();
       if (resultText.startsWith("OK|")) return resultText.slice(3);
       if (resultText !== "CAPCHA_NOT_READY") throw new Error(`2Captcha error: ${resultText}`);
@@ -29,7 +29,7 @@ class TwoCaptchaSolver implements CaptchaSolver {
   }
 
   async solveRecaptchaV2(siteKey: string, pageUrl: string): Promise<string> {
-    const submit = await fetch("http://2captcha.com/in.php", {
+    const submit = await fetch("https://2captcha.com/in.php", {
       method: "POST",
       body: new URLSearchParams({
         key: this.apiKey,
@@ -44,7 +44,7 @@ class TwoCaptchaSolver implements CaptchaSolver {
 
     for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 5000));
-      const result = await fetch(`http://2captcha.com/res.php?key=${this.apiKey}&action=get&id=${id}`);
+      const result = await fetch(`https://2captcha.com/res.php?key=${this.apiKey}&action=get&id=${id}`);
       const resultText = await result.text();
       if (resultText.startsWith("OK|")) return resultText.slice(3);
       if (resultText !== "CAPCHA_NOT_READY") throw new Error(`2Captcha error: ${resultText}`);

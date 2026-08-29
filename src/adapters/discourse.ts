@@ -64,9 +64,11 @@ export class DiscourseAdapter implements ForumAdapter {
 
     await page.goto(threadUrl);
     await page.fill("#reply-control .d-editor-input", content);
-    await page.click("#reply-control .create");
 
-    const response = await page.waitForResponse((resp) => resp.url().includes("/posts"));
+    const [response] = await Promise.all([
+      page.waitForResponse((resp) => resp.url().includes("/posts")),
+      page.click("#reply-control .create"),
+    ]);
     const success = response.ok();
 
     return success
@@ -87,7 +89,7 @@ export class DiscourseAdapter implements ForumAdapter {
     const origin = new URL(pageUrl).origin;
 
     await page.goto(`${origin}/my/preferences`);
-    if (profile.bio) await page.fill("#edit-location", profile.bio);
+    if (profile.bio) await page.fill("#edit-bio", profile.bio);
     if (profile.website) await page.fill("#edit-website", profile.website);
     if (profile.location) await page.fill("#edit-location", profile.location);
     await page.click(".save-user-button");

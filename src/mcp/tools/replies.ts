@@ -8,6 +8,19 @@ import { logger } from "../../logger.js";
 import { jsonContent, resolveCampaign, withErrorHandling, errorContent, McpToolError } from "./shared.js";
 import { getStanding, checkLinkDropGates } from "../../standing.js";
 
+async function resolvePostForCampaign(postId: string, campaignId: string) {
+  const [post] = await db.select().from(forumPosts).where(eq(forumPosts.id, postId)).limit(1);
+  if (!post) return { post: null, error: "not_found" as const };
+
+  const [account] = await db.select().from(accounts).where(eq(accounts.id, post.accountId)).limit(1);
+  if (!account) return { post: null, error: "not_found" as const };
+
+  const [target] = await db.select().from(forumTargets).where(eq(forumTargets.id, account.forumTargetId)).limit(1);
+  if (!target || target.campaignId !== campaignId) return { post: null, error: "forbidden" as const };
+
+  return { post, account, target, error: null };
+}
+
 export function registerReplyTools(server: McpServer, ctx: ApiKeyContext) {
   server.registerTool(
     "draft_reply",
@@ -35,6 +48,10 @@ export function registerReplyTools(server: McpServer, ctx: ApiKeyContext) {
 
       const [thread] = await db.select().from(forumThreads).where(eq(forumThreads.id, input.threadId)).limit(1);
       if (!thread) return errorContent("not_found", "Thread not found", false, { threadId: input.threadId });
+
+      if (thread.forumTargetId !== account.forumTargetId) {
+        return errorContent("validation", "Thread does not belong to the same forum target as the account", false, { threadId: input.threadId, accountId: input.accountId });
+      }
 
       if (input.isLinkDrop) {
         const gateResult = await checkLinkDropGates(
@@ -82,8 +99,9 @@ export function registerReplyTools(server: McpServer, ctx: ApiKeyContext) {
       const resolved = await resolveCampaign(ctx.campaignId, "approve_draft");
       if (!resolved.ok) return resolved.result;
 
-      const [post] = await db.select().from(forumPosts).where(eq(forumPosts.id, input.postId)).limit(1);
-      if (!post) return errorContent("not_found", "Post not found", false, { postId: input.postId });
+      const { post, error } = await resolvePostForCampaign(input.postId, ctx.campaignId);
+      if (error === "not_found") return errorContent("not_found", "Post not found", false, { postId: input.postId });
+      if (error === "forbidden") return errorContent("not_found", "Post not found in this campaign", false, { postId: input.postId });
 
       if (post.status !== "pending_approval") {
         return errorContent("conflict", `Cannot approve a post with status '${post.status}'`, false, { postId: input.postId, status: post.status });
@@ -107,8 +125,9 @@ export function registerReplyTools(server: McpServer, ctx: ApiKeyContext) {
       const resolved = await resolveCampaign(ctx.campaignId, "reject_draft");
       if (!resolved.ok) return resolved.result;
 
-      const [post] = await db.select().from(forumPosts).where(eq(forumPosts.id, input.postId)).limit(1);
-      if (!post) return errorContent("not_found", "Post not found", false, { postId: input.postId });
+      const { post, error } = await resolvePostForCampaign(input.postId, ctx.campaignId);
+      if (error === "not_found") return errorContent("not_found", "Post not found", false, { postId: input.postId });
+      if (error === "forbidden") return errorContent("not_found", "Post not found in this campaign", false, { postId: input.postId });
 
       if (post.status !== "pending_approval" && post.status !== "draft") {
         return errorContent("conflict", `Cannot reject a post with status '${post.status}'`, false, { postId: input.postId, status: post.status });
@@ -132,8 +151,9 @@ export function registerReplyTools(server: McpServer, ctx: ApiKeyContext) {
       const resolved = await resolveCampaign(ctx.campaignId, "post_reply");
       if (!resolved.ok) return resolved.result;
 
-      const [post] = await db.select().from(forumPosts).where(eq(forumPosts.id, input.postId)).limit(1);
-      if (!post) return errorContent("not_found", "Post not found", false, { postId: input.postId });
+      const { post, error } = await resolvePostForCampaign(input.postId, ctx.campaignId);
+      if (error === "not_found") return errorContent("not_found", "Post not found", false, { postId: input.postId });
+      if (error === "forbidden") return errorContent("not_found", "Post not found in this campaign", false, { postId: input.postId });
 
       if (post.status !== "approved") {
         return errorContent("conflict", `Cannot post a reply with status '${post.status}'. Must be 'approved'.`, false, { postId: input.postId, status: post.status });

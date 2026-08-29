@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db/client.js";
 import { campaigns, apiKeys, forumTargets, accounts, forumPosts } from "../db/schema.js";
@@ -7,6 +7,7 @@ import { logger } from "../logger.js";
 import type { McpErrorCategory } from "../errors.js";
 
 const createCampaignInputSchema = z.object({
+  userId: z.string().uuid(),
   name: z.string().min(1),
   targetUrl: z.string().url(),
   serviceName: z.string().min(1),
@@ -104,6 +105,7 @@ export async function createCampaign(input: CreateCampaignInput): Promise<Create
   logger.info({ name: parsed.data.name }, "createCampaign called");
 
   const [campaign] = await db.insert(campaigns).values({
+    userId: parsed.data.userId,
     name: parsed.data.name,
     targetUrl: parsed.data.targetUrl,
     serviceName: parsed.data.serviceName,
@@ -130,16 +132,18 @@ export async function createCampaign(input: CreateCampaignInput): Promise<Create
   return { ok: true, campaign, apiKey: raw };
 }
 
-export async function listCampaigns(): Promise<CampaignSummary[]> {
-  const rows = await db.select(campaignColumns).from(campaigns);
+export async function listCampaigns(userId?: string): Promise<CampaignSummary[]> {
+  const rows = userId
+    ? await db.select(campaignColumns).from(campaigns).where(eq(campaigns.userId, userId))
+    : await db.select(campaignColumns).from(campaigns);
   return rows.filter((r) => r.status !== "archived");
 }
 
-export async function getCampaignById(campaignId: string): Promise<CampaignDetail | undefined> {
+export async function getCampaignById(campaignId: string, userId?: string): Promise<CampaignDetail | undefined> {
   const [row] = await db
     .select(campaignColumns)
     .from(campaigns)
-    .where(eq(campaigns.id, campaignId))
+    .where(userId ? and(eq(campaigns.id, campaignId), eq(campaigns.userId, userId)) : eq(campaigns.id, campaignId))
     .limit(1);
 
   if (!row) return undefined;
@@ -193,6 +197,7 @@ export async function getCampaignById(campaignId: string): Promise<CampaignDetai
 export async function updateCampaignStatus(
   campaignId: string,
   status: string,
+  userId?: string,
 ): Promise<UpdateCampaignStatusResult> {
   const validStatuses = ["draft", "active", "paused", "completed", "archived"];
   if (!validStatuses.includes(status)) {
@@ -202,7 +207,7 @@ export async function updateCampaignStatus(
   const [existing] = await db
     .select({ id: campaigns.id })
     .from(campaigns)
-    .where(eq(campaigns.id, campaignId))
+    .where(userId ? and(eq(campaigns.id, campaignId), eq(campaigns.userId, userId)) : eq(campaigns.id, campaignId))
     .limit(1);
 
   if (!existing) {
@@ -214,23 +219,30 @@ export async function updateCampaignStatus(
   return { ok: true, campaignId, status };
 }
 
-export async function getCampaignApiKey(campaignId: string): Promise<string | undefined> {
-  const [row] = await db
-    .select({ rawKey: apiKeys.rawKey })
-    .from(apiKeys)
-    .where(eq(apiKeys.campaignId, campaignId))
-    .limit(1);
+export async function getCampaignApiKey(campaignId: string, userId?: string): Promise<string | undefined> {
+  const [row] = userId
+    ? await db
+        .select({ rawKey: apiKeys.rawKey })
+        .from(apiKeys)
+        .innerJoin(campaigns, eq(apiKeys.campaignId, campaigns.id))
+        .where(and(eq(apiKeys.campaignId, campaignId), eq(campaigns.userId, userId)))
+        .limit(1)
+    : await db
+        .select({ rawKey: apiKeys.rawKey })
+        .from(apiKeys)
+        .where(eq(apiKeys.campaignId, campaignId))
+        .limit(1);
 
   return row?.rawKey ?? undefined;
 }
 
-export async function rotateApiKey(campaignId: string): Promise<RotateApiKeyResult> {
+export async function rotateApiKey(campaignId: string, userId?: string): Promise<RotateApiKeyResult> {
   logger.info({ campaignId }, "rotateApiKey called");
 
   const [campaign] = await db
     .select(campaignColumns)
     .from(campaigns)
-    .where(eq(campaigns.id, campaignId))
+    .where(userId ? and(eq(campaigns.id, campaignId), eq(campaigns.userId, userId)) : eq(campaigns.id, campaignId))
     .limit(1);
 
   if (!campaign) {

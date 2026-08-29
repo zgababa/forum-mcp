@@ -59,6 +59,7 @@ export const verification = pgTable("verification", {
 
 export const campaigns = pgTable("campaigns", {
   id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   targetUrl: text("target_url").notNull(),
   serviceName: text("service_name").notNull(),

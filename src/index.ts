@@ -14,6 +14,7 @@ import { registerReplyTools } from "./mcp/tools/replies.js";
 import { registerProfileTools } from "./mcp/tools/profiles.js";
 import { env } from "./config.js";
 import { logger } from "./logger.js";
+import { startScheduler } from "./scheduler/scheduler.js";
 
 function buildMcpServer(ctx: ApiKeyContext) {
   const server = new McpServer(
@@ -59,4 +60,5 @@ app.all("/mcp", apiKeyMiddleware, async (c) => {
 
 serve({ fetch: app.fetch, port: env.port }, () => {
   logger.info({ port: env.port }, "MCP server started");
+  startScheduler();
 });

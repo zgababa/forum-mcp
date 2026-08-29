@@ -1,4 +1,4 @@
-import { eq, and, asc } from "drizzle-orm";
+import { eq, and, asc, desc } from "drizzle-orm";
 import { db } from "./db/client.js";
 import { forumPosts, accounts, forumTargets } from "./db/schema.js";
 
@@ -89,7 +89,7 @@ export async function checkLinkDropGates(
         eq(forumPosts.status, "posted"),
       )
     )
-    .orderBy(eq(forumPosts.postedAt, forumPosts.postedAt))
+    .orderBy(desc(forumPosts.postedAt))
     .limit(1);
 
   if (lastLinkDrop.length > 0 && lastLinkDrop[0]) {

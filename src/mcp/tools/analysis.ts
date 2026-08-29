@@ -36,10 +36,17 @@ export function registerAnalysisTools(server: McpServer, ctx: ApiKeyContext) {
       ).limit(1);
 
       if (existing.length > 0 && existing[0]) {
+        if (existing[0].analyzedAt) {
+          return jsonContent({
+            thread: existing[0],
+            cached: true,
+            message: "Thread already analyzed. Use the existing analysis.",
+          });
+        }
         return jsonContent({
           thread: existing[0],
-          cached: true,
-          message: "Thread already analyzed. Use the existing analysis.",
+          cached: false,
+          message: "Thread record exists but analysis is incomplete. Use the browser to scrape the thread, then call update_thread_analysis with the results.",
         });
       }
 
@@ -90,6 +97,11 @@ export function registerAnalysisTools(server: McpServer, ctx: ApiKeyContext) {
       const [thread] = await db.select().from(forumThreads).where(eq(forumThreads.id, input.threadId)).limit(1);
       if (!thread) {
         return errorContent("not_found", "Thread not found", false, { threadId: input.threadId });
+      }
+
+      const [target] = await db.select().from(forumTargets).where(eq(forumTargets.id, thread.forumTargetId)).limit(1);
+      if (!target || target.campaignId !== ctx.campaignId) {
+        return errorContent("not_found", "Thread not found in this campaign", false, { threadId: input.threadId });
       }
 
       await db.update(forumThreads).set({

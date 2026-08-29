@@ -1,6 +1,6 @@
 import { db } from "../db/client.js";
 import { forumThreads, forumTargets } from "../db/schema.js";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { analyzeThread as llmAnalyzeThread, type ThreadAnalysisResult } from "./llm.js";
 import { logger } from "../logger.js";
 
@@ -10,7 +10,10 @@ export async function analyzeThreadFromUrl(
   scrapeThread: (url: string) => Promise<{ title: string; posts: Array<{ author: string; content: string; postNumber: number }> }>,
 ): Promise<{ threadId: string; analysis: ThreadAnalysisResult }> {
   const [existing] = await db.select().from(forumThreads).where(
-    eq(forumThreads.url, threadUrl),
+    and(
+      eq(forumThreads.forumTargetId, forumTargetId),
+      eq(forumThreads.url, threadUrl),
+    )
   ).limit(1);
 
   if (existing?.analyzedAt) {
